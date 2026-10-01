@@ -688,9 +688,7 @@
   <div id="cal-widget" class="widget">
     <div id="cal-header">
       <div id="cal-nav">
-        <button id="cal-prev" class="cal-arrow" type="button" onclick="changeCalendarMonth(-1)" title="Предыдущий месяц" aria-label="Предыдущий месяц">&#9664;</button>
         <span id="cal-month"></span>
-        <button id="cal-next" class="cal-arrow" type="button" onclick="changeCalendarMonth(1)" title="Следующий месяц" aria-label="Следующий месяц">&#9654;</button>
       </div>
       <span id="cal-year"></span>
     </div>
@@ -701,8 +699,8 @@
   </div>
 
   <!-- Виджет QR-кода -->
-  <div id="qr-widget" class="widget" onclick="external.doShellExec('https://www.notion.so/meshcheryakov-a-a/Notion-8fe9859303d348d5acf5a5d009774ad9')" style="cursor:pointer;">
-    <img src="./notion.gif" alt="QR" />
+  <div id="qr-widget" class="widget" onclick="external.doShellExec('https://meshcheryakov-a-a.notion.site/Notion-8fe9859303d348d5acf5a5d009774ad9')" style="cursor:pointer;">
+    <img src="./notion.svg" alt="QR" />
     <div id="qr-caption">
       <span id="qr-title">Notion / Биржа знаний</span>
       <span id="qr-email">meshcheryakov.a.a@outlook.com</span>
@@ -790,20 +788,6 @@
     function setBackgroundForMonth(month) {
       document.getElementById('bg').style.backgroundImage =
         "url('./background" + (month + 1) + ".jpg')";
-    }
-
-    function changeCalendarMonth(direction) {
-      calendarMonth += direction;
-
-      if (calendarMonth < 0) {
-        calendarMonth = 11;
-        calendarYear--;
-      } else if (calendarMonth > 11) {
-        calendarMonth = 0;
-        calendarYear++;
-      }
-
-      buildCalendar();
     }
 
     function buildCalendar() {
