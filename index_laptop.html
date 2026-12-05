@@ -451,7 +451,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.5';
+    var wallpaperVersion = '1.0.6';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
@@ -497,16 +497,16 @@
 
     function updateWallpaper() {
       var message = document.getElementById('update-message');
-      var scriptPath = 'C:\\runpad_wallpaper\\update_wallpaper.bat';
+      var scriptPath = 'C:\\runpad_wallpaper\\update_wallpaper.vbs';
       try {
         var result = window.external.doShellExec(scriptPath);
         if (result === false) {
           message.textContent = 'Runpad отклонил запуск файла обновления.';
         } else {
-          message.textContent = 'Проверьте окно обновления. После завершения обновите страницу.';
+          message.textContent = 'Команда обновления отправлена.';
         }
       } catch (e) {
-        message.textContent = 'Не удалось открыть update_wallpaper.bat через Runpad.';
+        message.textContent = 'Не удалось запустить скрытое обновление через Runpad.';
       }
     }
 
