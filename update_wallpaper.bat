@@ -1,18 +1,16 @@
 @echo off
 setlocal
-title Runpad Wallpaper Update
+set "GIT_TERMINAL_PROMPT=0"
+set "GCM_INTERACTIVE=Never"
 cd /d "%~dp0" || goto failed
 where git >nul 2>&1 || goto nogit
 echo Updating Runpad Wallpaper...
-git pull --ff-only
+git -c credential.interactive=false pull --ff-only <nul
 if errorlevel 1 goto failed
-echo.
 echo Update completed. Reload the wallpaper in Runpad.
-pause
 exit /b 0
 :nogit
 echo Git is not available in PATH.
 :failed
 echo Update failed. See the messages above.
-pause
 exit /b 1
