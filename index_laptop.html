@@ -247,6 +247,54 @@
       margin-top: 3px;
     }
 
+    /* ── Radmin VPN ── */
+    #vpn-widget {
+      top: 535px;
+      left: 20px;
+      width: 230px;
+      padding: 12px 14px;
+      text-align: center;
+      color: #fff;
+    }
+
+    #vpn-title {
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .vpn-buttons {
+      display: -ms-flexbox;
+      display: flex;
+      -ms-flex-pack: justify;
+      justify-content: space-between;
+    }
+
+    .vpn-button {
+      width: 48%;
+      min-height: 34px;
+      padding: 7px 4px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .vpn-on { background: #287c50; }
+    .vpn-off { background: #a63e42; }
+    .vpn-on:hover { background: #359b64; }
+    .vpn-off:hover { background: #c45054; }
+    .vpn-button:active { opacity: .8; }
+    #vpn-message {
+      margin-top: 6px;
+      font-size: 10px;
+      color: rgba(255,255,255,.8);
+    }
+    #vpn-message:empty { display: none; }
+
     /* ── Панель приложений ── */
     #app-panel {
       top: 46px;
@@ -340,6 +388,16 @@
     </div>
   </div>
 
+  <!-- Виджет Radmin VPN -->
+  <div id="vpn-widget" class="widget">
+    <div id="vpn-title">Radmin VPN</div>
+    <div class="vpn-buttons">
+      <button type="button" class="vpn-button vpn-on" onclick="controlRadminVpn(true)">ВКЛ</button>
+      <button type="button" class="vpn-button vpn-off" onclick="controlRadminVpn(false)">ВЫКЛ</button>
+    </div>
+    <div id="vpn-message" role="status" aria-live="polite"></div>
+  </div>
+
   <!-- Панель приложений -->
   <div id="app-panel" class="widget">
     <a class="app-icon"
@@ -414,7 +472,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.1';
+    var wallpaperVersion = '1.0.2';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
@@ -450,6 +508,35 @@
     document.getElementById('computer-name').title = computerName;
     document.getElementById('wallpaper-version').textContent = versionLabel;
     document.getElementById('wallpaper-version').title = versionLabel;
+
+    /* ── Управление службой Radmin VPN ── */
+    function positionVpnWidget() {
+      var qr = document.getElementById('qr-widget');
+      var vpn = document.getElementById('vpn-widget');
+      vpn.style.top = (qr.getBoundingClientRect().bottom + 12) + 'px';
+    }
+
+    function controlRadminVpn(enable) {
+      var message = document.getElementById('vpn-message');
+      var command = enable
+        ? 'powershell -NoExit -Command "sc.exe start RvControlSvc"'
+        : 'powershell -NoExit -Command "sc.exe stop RvControlSvc"';
+      try {
+        window.external.doShellExec(command);
+        message.textContent = 'Команда отправлена. Проверьте PowerShell.';
+      } catch (e) {
+        message.textContent = 'Не удалось запустить PowerShell через Runpad.';
+      }
+    }
+
+    positionVpnWidget();
+    if (window.addEventListener) {
+      window.addEventListener('load', positionVpnWidget, false);
+      window.addEventListener('resize', positionVpnWidget, false);
+    } else if (window.attachEvent) {
+      window.attachEvent('onload', positionVpnWidget);
+      window.attachEvent('onresize', positionVpnWidget);
+    }
 
     /* ── Календарь ── */
     var calendarNow = new Date();
