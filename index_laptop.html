@@ -451,7 +451,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.4';
+    var wallpaperVersion = '1.0.5';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
@@ -497,12 +497,16 @@
 
     function updateWallpaper() {
       var message = document.getElementById('update-message');
-      var command = 'powershell -NoExit -Command "Set-Location C:\\runpad_wallpaper; git pull"';
+      var scriptPath = 'C:\\runpad_wallpaper\\update_wallpaper.bat';
       try {
-        window.external.doShellExec(command);
-        message.textContent = 'Команда отправлена. Проверьте PowerShell.';
+        var result = window.external.doShellExec(scriptPath);
+        if (result === false) {
+          message.textContent = 'Runpad отклонил запуск файла обновления.';
+        } else {
+          message.textContent = 'Проверьте окно обновления. После завершения обновите страницу.';
+        }
       } catch (e) {
-        message.textContent = 'Не удалось запустить PowerShell через Runpad.';
+        message.textContent = 'Не удалось открыть update_wallpaper.bat через Runpad.';
       }
     }
 
