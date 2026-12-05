@@ -76,9 +76,55 @@
       font-weight: 600;
     }
 
-    #wallpaper-version {
+    #menubar-right {
+      position: absolute;
+      top: 0;
       right: 14px;
+      height: 30px;
+      max-width: 35%;
+      display: -ms-flexbox;
+      display: flex;
+      -ms-flex-align: center;
+      align-items: center;
+    }
+
+    #wallpaper-version {
+      position: static;
+      max-width: none;
+      min-width: 0;
+      -ms-flex-negative: 1;
+      flex-shrink: 1;
       text-align: right;
+    }
+
+    #reload-wallpaper {
+      height: 22px;
+      margin-left: 9px;
+      padding: 0 7px;
+      border: 1px solid rgba(0,0,0,.25);
+      border-radius: 5px;
+      background: rgba(255,255,255,.5);
+      color: #111;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      font-size: 11px;
+      white-space: nowrap;
+      cursor: pointer;
+      -ms-flex-negative: 0;
+      flex-shrink: 0;
+    }
+    #reload-wallpaper:hover { background: rgba(255,255,255,.9); }
+    #reload-wallpaper:active { background: rgba(0,0,0,.12); }
+
+    #clock {
+      max-width: 38%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 850px) {
+      #reload-wallpaper { padding: 0 6px; }
+      #reload-wallpaper .reload-label { display: none; }
+      #menubar-right { max-width: 30%; }
     }
 
     /* ── Базовый стиль виджетов ── */
@@ -376,7 +422,10 @@
   <div id="menubar">
     <span id="clock"></span>
     <span id="computer-name">Имя компьютера недоступно</span>
-    <span id="wallpaper-version"></span>
+    <div id="menubar-right">
+      <span id="wallpaper-version"></span>
+      <button id="reload-wallpaper" type="button" title="Перезагрузить обои" aria-label="Перезагрузить обои" onclick="window.location.reload(true)">&#8635;<span class="reload-label"> Перезагрузить обои</span></button>
+    </div>
   </div>
 
   <!-- Виджет календаря -->
@@ -488,7 +537,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.8';
+    var wallpaperVersion = '1.0.9';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
