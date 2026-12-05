@@ -278,6 +278,37 @@
     }
     #update-message:empty { display: none; }
 
+    /* ── СДО ТКТТС ── */
+    #sdo-widget {
+      top: 610px;
+      left: 20px;
+      width: 230px;
+      padding: 12px 14px;
+      text-align: center;
+      color: #fff;
+    }
+    #sdo-button {
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 4px;
+      border: 1px solid rgba(255,255,255,.25);
+      border-radius: 8px;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #355d91;
+    }
+    #sdo-button:hover { background: #4375b5; }
+    #sdo-button:active { opacity: .8; }
+    #sdo-message {
+      margin-top: 6px;
+      font-size: 10px;
+      color: rgba(255,255,255,.8);
+    }
+    #sdo-message:empty { display: none; }
+
     /* ── Панель приложений ── */
     #app-panel {
       top: 46px;
@@ -377,6 +408,12 @@
     <div id="update-message" role="status" aria-live="polite"></div>
   </div>
 
+  <!-- Виджет СДО ТКТТС -->
+  <div id="sdo-widget" class="widget">
+    <button id="sdo-button" type="button" onclick="openSdo()">СДО ТКТТС</button>
+    <div id="sdo-message" role="status" aria-live="polite"></div>
+  </div>
+
   <!-- Панель приложений -->
   <div id="app-panel" class="widget">
     <a class="app-icon"
@@ -451,7 +488,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.7';
+    var wallpaperVersion = '1.0.8';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
@@ -493,6 +530,9 @@
       var qr = document.getElementById('qr-widget');
       document.getElementById('update-widget').style.top =
         (qr.getBoundingClientRect().bottom + 12) + 'px';
+      var update = document.getElementById('update-widget');
+      document.getElementById('sdo-widget').style.top =
+        (update.getBoundingClientRect().bottom + 12) + 'px';
     }
 
     function updateWallpaper() {
@@ -507,6 +547,17 @@
         }
       } catch (e) {
         message.textContent = 'Не удалось запустить update_wallpaper.bat через Runpad.';
+      }
+      positionUpdateWidget();
+    }
+
+    function openSdo() {
+      var message = document.getElementById('sdo-message');
+      try {
+        var result = window.external.doShellExec('C:\\runpad_wallpaper\\open_sdo_edge.bat');
+        message.textContent = result === false ? 'Runpad отклонил запуск.' : '';
+      } catch (e) {
+        message.textContent = 'Не удалось открыть СДО через Microsoft Edge.';
       }
     }
 
