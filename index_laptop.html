@@ -411,7 +411,7 @@
     }
 
 
-      /* ── Левая колонка и аккумулятор ── */
+      /* ── Левая колонка ── */
     #left-widgets {
       position: fixed;
       z-index: 10;
@@ -432,36 +432,6 @@
       margin: 0 0 12px;
     }
     #left-widgets .widget:last-child { margin-bottom: 0; }
-    #battery-widget { padding: 12px 14px; color: #fff; }
-    #battery-heading {
-      display: -ms-flexbox;
-      display: flex;
-      -ms-flex-align: center;
-      align-items: center;
-      -ms-flex-pack: justify;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    #battery-level { font-size: 19px; }
-    #battery-track {
-      height: 7px;
-      margin-top: 8px;
-      background: rgba(255,255,255,.18);
-      border-radius: 4px;
-      overflow: hidden;
-    }
-    #battery-fill {
-      height: 100%;
-      width: 0;
-      background: #64c99a;
-      border-radius: 4px;
-    }
-    #battery-time {
-      margin-top: 7px;
-      font-size: 11px;
-      color: rgba(255,255,255,.8);
-    }
     @media (max-height: 800px) {
       #left-widgets .widget { margin-bottom: 8px; }
       #left-widgets #qr-widget img { width: 110px; height: 110px; }
@@ -470,10 +440,6 @@
       #left-widgets #qr-widget, #left-widgets #update-widget, #left-widgets #sdo-widget { padding-top: 8px; padding-bottom: 8px; }
     }
 
-    #battery-details { margin-top: 6px; display: -ms-flexbox; display: flex; -ms-flex-pack: justify; justify-content: space-between; -ms-flex-align: center; align-items: center; }
-    #battery-updated { font-size: 10px; color: rgba(255,255,255,.55); }
-    #battery-refresh { background: transparent; border: 0; color: rgba(255,255,255,.8); font-size: 10px; padding: 3px 0 3px 6px; cursor: pointer; }
-    #battery-refresh:hover { color: #fff; }
   </style>
 </head>
 <body>
@@ -492,14 +458,6 @@
   </div>
 
   <div id="left-widgets">
-  <!-- Виджет аккумулятора (PowerShell / CIM) -->
-  <div id="battery-widget" class="widget">
-    <div id="battery-heading"><span>Аккумулятор</span><span id="battery-level">—</span></div>
-    <div id="battery-track" role="progressbar" aria-label="Уровень заряда" aria-valuemin="0" aria-valuemax="100"><div id="battery-fill"></div></div>
-    <div id="battery-time" role="status">Получение данных…</div>
-    <div id="battery-details"><span id="battery-updated"></span><button id="battery-refresh" type="button" title="Получить показания через PowerShell" onclick="requestBattery(true)">Обновить</button></div>
-  </div>
-
   <!-- Виджет календаря -->
   <div id="cal-widget" class="widget">
     <div id="cal-header">
@@ -611,7 +569,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.12';
+    var wallpaperVersion = '1.0.13';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
@@ -739,140 +697,6 @@
       setBackgroundForMonth(month);
     }
     buildCalendar();
-
-    /* ── Аккумулятор: подтверждённый метод PowerShell / CIM ── */
-    var batteryRequestAt = 0;
-    var batteryPollTimer = null;
-    var batteryAutoTimer = null;
-    var batteryPollCount = 0;
-    var batteryReadSequence = 0;
-    var batteryManual = false;
-    var batteryLast = null;
-
-    function batteryDuration(minutes) {
-      if (typeof minutes !== 'number' || !isFinite(minutes) || minutes < 0 || minutes > 10080) {
-        return 'Время работы неизвестно';
-      }
-      minutes = Math.round(minutes);
-      return 'Осталось: ' + Math.floor(minutes / 60) + ' ч ' + (minutes % 60) + ' мин';
-    }
-
-    function renderBattery(level, status) {
-      var valid = typeof level === 'number' && isFinite(level) && level >= 0 && level <= 100;
-      var fill = document.getElementById('battery-fill');
-      var track = document.getElementById('battery-track');
-      document.getElementById('battery-level').textContent = valid ? Math.round(level) + '%' : '—';
-      fill.style.width = valid ? level + '%' : '0%';
-      fill.style.backgroundColor = valid && level <= 15 ? '#e87979' :
-        (valid && level <= 30 ? '#e9b65b' : '#64c99a');
-      if (valid) { track.setAttribute('aria-valuenow', Math.round(level)); }
-      else { track.removeAttribute('aria-valuenow'); }
-      document.getElementById('battery-time').textContent = status;
-    }
-
-    function batteryStatus(b) {
-      var status = Number(b.status);
-      if (status >= 6 && status <= 9) { return 'Заряжается'; }
-      if (status === 2) { return 'Питание от сети'; }
-      if (status === 3) { return 'Полный заряд'; }
-      if (status === 1 || status === 4 || status === 5 || status === 11) {
-        var minutes = b.minutes == null ? null : Number(b.minutes);
-        if (minutes === 0 && Number(b.level) > 0) { minutes = null; }
-        return batteryDuration(minutes);
-      }
-      return 'Время работы неизвестно';
-    }
-
-    function finishBatteryRequest() {
-      if (batteryPollTimer !== null) { clearInterval(batteryPollTimer); batteryPollTimer = null; }
-      batteryRequestAt = 0;
-      document.getElementById('battery-refresh').disabled = false;
-    }
-
-    function batteryFailure(reason) {
-      finishBatteryRequest();
-      if (batteryAutoTimer !== null) { clearTimeout(batteryAutoTimer); batteryAutoTimer = null; }
-      renderBattery(batteryLast ? batteryLast.level : null,
-        (batteryLast ? 'Данные устарели. ' : '') + reason);
-    }
-
-    function scheduleBatteryRefresh() {
-      if (batteryAutoTimer !== null) { clearTimeout(batteryAutoTimer); }
-      batteryAutoTimer = setTimeout(function() { batteryAutoTimer = null; requestBattery(false); }, 60000);
-    }
-
-    window.receiveBatteryDiagnostic = function(data) {
-      if (!data || !data.stamp || !batteryRequestAt || data.stamp < batteryRequestAt - 3000) { return; }
-      var b = data.cim;
-      if (!b || b.error) { batteryFailure('CIM: ' + (b && b.error ? b.error : 'нет данных')); return; }
-      var level = b.level == null ? null : Number(b.level);
-      if (level === null || !isFinite(level) || level < 0 || level > 100) {
-        batteryFailure('Уровень заряда неизвестен'); return;
-      }
-      batteryLast = {level:level};
-      renderBattery(level, batteryStatus(b));
-      document.getElementById('battery-updated').textContent = 'Данные: ' + new Date(data.stamp).toLocaleTimeString();
-      finishBatteryRequest();
-      scheduleBatteryRefresh();
-    };
-
-    function readBatteryDiagnostic() {
-      if (!batteryRequestAt) { return; }
-      var sequence = ++batteryReadSequence;
-      try {
-        var xhr = new XMLHttpRequest();
-        xhr.open('GET', './battery_diagnostic_data.js?test=' + sequence + '-' + new Date().getTime(), true);
-        xhr.onreadystatechange = function() {
-          if (xhr.readyState !== 4 || !batteryRequestAt) { return; }
-          try {
-            var match = String(xhr.responseText || '').match(/window\.receiveBatteryDiagnostic\(([\s\S]*)\);/);
-            if (match) { window.receiveBatteryDiagnostic(JSON.parse(match[1])); }
-          } catch (e) {}
-        };
-        xhr.send(null);
-      } catch (e) {}
-      var tag = document.createElement('script');
-      tag.type = 'text/javascript';
-      tag.src = './battery_diagnostic_data.js?test=' + sequence + '-' + new Date().getTime();
-      function cleanup() {
-        if (tag.parentNode) { tag.parentNode.removeChild(tag); }
-      }
-      tag.onload = cleanup;
-      tag.onerror = cleanup;
-      tag.onreadystatechange = function() {
-        if (tag.readyState === 'loaded' || tag.readyState === 'complete') { cleanup(); }
-      };
-      document.getElementsByTagName('head')[0].appendChild(tag);
-      setTimeout(cleanup, 4000);
-    }
-
-    function requestBattery(manual) {
-      if (batteryRequestAt) { return; }
-      if (batteryAutoTimer !== null) { clearTimeout(batteryAutoTimer); batteryAutoTimer = null; }
-      batteryManual = manual;
-      batteryRequestAt = new Date().getTime();
-      batteryPollCount = 0;
-      document.getElementById('battery-refresh').disabled = true;
-      if (!batteryLast) { renderBattery(null, 'Получение данных…'); }
-      try {
-        var scriptPath = manual ? 'C:\\runpad_wallpaper\\battery_diagnostic.bat' :
-          'C:\\runpad_wallpaper\\battery_refresh.vbs';
-        var result = window.external.doShellExec(scriptPath);
-        if (result === false) { throw new Error('Runpad rejected launch'); }
-      } catch (e) {
-        batteryFailure('Нажмите «Обновить»');
-        return;
-      }
-      batteryPollTimer = setInterval(function() {
-        if (++batteryPollCount > 22) {
-          batteryFailure(batteryManual ? 'Нет ответа CIM. Повторите проверку.' : 'Автообновление недоступно. Нажмите «Обновить».');
-          return;
-        }
-        readBatteryDiagnostic();
-      }, 2000);
-    }
-
-    requestBattery(false);
 
     /* ── Часы ── */
     var weekdays = [
