@@ -411,6 +411,65 @@
     }
 
 
+      /* ── Левая колонка и аккумулятор ── */
+    #left-widgets {
+      position: fixed;
+      z-index: 10;
+      top: 46px;
+      bottom: 12px;
+      left: 20px;
+      width: 230px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -ms-overflow-style: auto;
+    }
+    #left-widgets .widget {
+      position: relative;
+      top: auto;
+      left: auto;
+      right: auto;
+      width: 100%;
+      margin: 0 0 12px;
+    }
+    #left-widgets .widget:last-child { margin-bottom: 0; }
+    #battery-widget { padding: 12px 14px; color: #fff; }
+    #battery-heading {
+      display: -ms-flexbox;
+      display: flex;
+      -ms-flex-align: center;
+      align-items: center;
+      -ms-flex-pack: justify;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    #battery-level { font-size: 19px; }
+    #battery-track {
+      height: 7px;
+      margin-top: 8px;
+      background: rgba(255,255,255,.18);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #battery-fill {
+      height: 100%;
+      width: 0;
+      background: #64c99a;
+      border-radius: 4px;
+    }
+    #battery-time {
+      margin-top: 7px;
+      font-size: 11px;
+      color: rgba(255,255,255,.8);
+    }
+    @media (max-height: 800px) {
+      #left-widgets .widget { margin-bottom: 8px; }
+      #left-widgets #qr-widget img { width: 110px; height: 110px; }
+      #left-widgets #cal-widget { padding-top: 10px; padding-bottom: 8px; }
+      #left-widgets .cal-day { height: 24px; width: 24px; }
+      #left-widgets #qr-widget, #left-widgets #update-widget, #left-widgets #sdo-widget { padding-top: 8px; padding-bottom: 8px; }
+    }
+
   </style>
 </head>
 <body>
@@ -426,6 +485,14 @@
       <span id="wallpaper-version"></span>
       <button id="reload-wallpaper" type="button" title="Перезагрузить обои" aria-label="Перезагрузить обои" onclick="window.location.reload(true)">&#8635;<span class="reload-label"> Перезагрузить обои</span></button>
     </div>
+  </div>
+
+  <div id="left-widgets">
+  <!-- Виджет аккумулятора -->
+  <div id="battery-widget" class="widget">
+    <div id="battery-heading"><span>Аккумулятор</span><span id="battery-level">—</span></div>
+    <div id="battery-track" role="progressbar" aria-label="Уровень заряда" aria-valuemin="0" aria-valuemax="100"><div id="battery-fill"></div></div>
+    <div id="battery-time" role="status">Получение данных…</div>
   </div>
 
   <!-- Виджет календаря -->
@@ -461,6 +528,8 @@
   <div id="sdo-widget" class="widget">
     <button id="sdo-button" type="button" onclick="openSdo()">СДО ТКТТС</button>
     <div id="sdo-message" role="status" aria-live="polite"></div>
+  </div>
+
   </div>
 
   <!-- Панель приложений -->
@@ -537,7 +606,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.9';
+    var wallpaperVersion = '1.0.10';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
@@ -575,15 +644,6 @@
     document.getElementById('wallpaper-version').title = versionLabel;
 
     /* ── Обновление обоев ── */
-    function positionUpdateWidget() {
-      var qr = document.getElementById('qr-widget');
-      document.getElementById('update-widget').style.top =
-        (qr.getBoundingClientRect().bottom + 12) + 'px';
-      var update = document.getElementById('update-widget');
-      document.getElementById('sdo-widget').style.top =
-        (update.getBoundingClientRect().bottom + 12) + 'px';
-    }
-
     function updateWallpaper() {
       var message = document.getElementById('update-message');
       var scriptPath = 'C:\\runpad_wallpaper\\update_wallpaper.bat';
@@ -597,7 +657,6 @@
       } catch (e) {
         message.textContent = 'Не удалось запустить update_wallpaper.bat через Runpad.';
       }
-      positionUpdateWidget();
     }
 
     function openSdo() {
@@ -608,15 +667,6 @@
       } catch (e) {
         message.textContent = 'Не удалось открыть СДО через Microsoft Edge.';
       }
-    }
-
-    positionUpdateWidget();
-    if (window.addEventListener) {
-      window.addEventListener('load', positionUpdateWidget, false);
-      window.addEventListener('resize', positionUpdateWidget, false);
-    } else if (window.attachEvent) {
-      window.attachEvent('onload', positionUpdateWidget);
-      window.attachEvent('onresize', positionUpdateWidget);
     }
 
     /* ── Календарь ── */
@@ -684,6 +734,97 @@
       setBackgroundForMonth(month);
     }
     buildCalendar();
+
+    /* ── Аккумулятор: Battery Status API / Windows WMI ── */
+    function batteryDuration(minutes) {
+      if (minutes === null || typeof minutes !== 'number' ||
+          !isFinite(minutes) || minutes < 0 || minutes > 10080) {
+        return 'Время работы неизвестно';
+      }
+      minutes = Math.round(minutes);
+      var hours = Math.floor(minutes / 60);
+      var rest = minutes % 60;
+      return 'Осталось: ' + (hours ? hours + ' ч ' : '') + rest + ' мин';
+    }
+
+    function renderBattery(level, status) {
+      var valid = typeof level === 'number' && isFinite(level) && level >= 0 && level <= 100;
+      var fill = document.getElementById('battery-fill');
+      var track = document.getElementById('battery-track');
+      document.getElementById('battery-level').textContent = valid ? Math.round(level) + '%' : '—';
+      fill.style.width = valid ? level + '%' : '0%';
+      fill.style.backgroundColor = valid && level <= 15 ? '#e87979' :
+        (valid && level <= 30 ? '#e9b65b' : '#64c99a');
+      if (valid) { track.setAttribute('aria-valuenow', Math.round(level)); }
+      else { track.removeAttribute('aria-valuenow'); }
+      document.getElementById('battery-time').textContent = status;
+    }
+
+    function startBatteryWmi() {
+      var service;
+      try {
+        if (typeof ActiveXObject === 'undefined') { throw new Error('No ActiveX'); }
+        var locator = new ActiveXObject('WbemScripting.SWbemLocator');
+        service = locator.ConnectServer('.', 'root\\cimv2');
+      } catch (e) {
+        renderBattery(null, 'Данные аккумулятора недоступны');
+        return;
+      }
+
+      function refresh() {
+        try {
+          var items = new Enumerator(service.ExecQuery(
+            'SELECT EstimatedChargeRemaining, EstimatedRunTime, BatteryStatus FROM Win32_Battery'
+          ));
+          if (items.atEnd()) {
+            renderBattery(null, 'Аккумулятор не обнаружен');
+            return;
+          }
+          // Win32_Battery may expose several batteries; display the first device.
+          var item = items.item();
+          var level = item.EstimatedChargeRemaining == null ? null : Number(item.EstimatedChargeRemaining);
+          var status = Number(item.BatteryStatus);
+          var minutes = item.EstimatedRunTime == null ? null : Number(item.EstimatedRunTime);
+          var message;
+          if (status >= 6 && status <= 9) { message = 'Заряжается'; }
+          else if (status === 2 || status === 3) { message = 'Питание от сети / полный заряд'; }
+          else if (status === 1 || status === 4 || status === 5 || status === 11) { message = batteryDuration(minutes); }
+          else { message = 'Время работы неизвестно'; }
+          renderBattery(level, message);
+        } catch (e) {
+          renderBattery(null, 'Данные аккумулятора недоступны');
+        }
+      }
+
+      refresh();
+      setInterval(refresh, 30000);
+    }
+
+    function initBattery() {
+      if (typeof navigator.getBattery === 'function') {
+        try {
+          navigator.getBattery().then(function(battery) {
+            function refresh() {
+              var level = typeof battery.level === 'number' ? battery.level * 100 : null;
+              var message = battery.charging
+                ? (level === 100 ? 'Полный заряд / питание от сети' : 'Заряжается / питание от сети')
+                : batteryDuration(battery.dischargingTime / 60);
+              renderBattery(level, message);
+            }
+            refresh();
+            setInterval(refresh, 30000);
+            if (battery.addEventListener) {
+              battery.addEventListener('levelchange', refresh);
+              battery.addEventListener('chargingchange', refresh);
+              battery.addEventListener('dischargingtimechange', refresh);
+            }
+          }, startBatteryWmi);
+          return;
+        } catch (e) {}
+      }
+      startBatteryWmi();
+    }
+    initBattery();
 
     /* ── Часы ── */
     var weekdays = [
