@@ -295,6 +295,27 @@
     }
     #vpn-message:empty { display: none; }
 
+    /* ── Обновление обоев ── */
+    #update-widget {
+      top: 635px;
+      left: 20px;
+      width: 230px;
+      padding: 12px 14px;
+      text-align: center;
+      color: #fff;
+    }
+    #update-button {
+      width: 100%;
+      background: #355d91;
+    }
+    #update-button:hover { background: #4375b5; }
+    #update-message {
+      margin-top: 6px;
+      font-size: 10px;
+      color: rgba(255,255,255,.8);
+    }
+    #update-message:empty { display: none; }
+
     /* ── Панель приложений ── */
     #app-panel {
       top: 46px;
@@ -398,6 +419,12 @@
     <div id="vpn-message" role="status" aria-live="polite"></div>
   </div>
 
+  <!-- Виджет обновления обоев -->
+  <div id="update-widget" class="widget">
+    <button id="update-button" type="button" class="vpn-button" onclick="updateWallpaper()">Обновить обои</button>
+    <div id="update-message" role="status" aria-live="polite"></div>
+  </div>
+
   <!-- Панель приложений -->
   <div id="app-panel" class="widget">
     <a class="app-icon"
@@ -472,7 +499,7 @@
 
   <script>
     /* ── Сведения о компьютере и версии обоев ── */
-    var wallpaperVersion = '1.0.2';
+    var wallpaperVersion = '1.0.3';
     var wallpaperUpdated = '05.12.2026';
     // Необязательное имя для компьютеров, где ActiveX недоступен.
     var configuredComputerName = '';
@@ -514,6 +541,8 @@
       var qr = document.getElementById('qr-widget');
       var vpn = document.getElementById('vpn-widget');
       vpn.style.top = (qr.getBoundingClientRect().bottom + 12) + 'px';
+      document.getElementById('update-widget').style.top =
+        (vpn.getBoundingClientRect().bottom + 12) + 'px';
     }
 
     function controlRadminVpn(enable) {
@@ -521,6 +550,18 @@
       var command = enable
         ? 'powershell -NoExit -Command "sc.exe start RvControlSvc"'
         : 'powershell -NoExit -Command "sc.exe stop RvControlSvc"';
+      try {
+        window.external.doShellExec(command);
+        message.textContent = 'Команда отправлена. Проверьте PowerShell.';
+      } catch (e) {
+        message.textContent = 'Не удалось запустить PowerShell через Runpad.';
+      }
+      positionVpnWidget();
+    }
+
+    function updateWallpaper() {
+      var message = document.getElementById('update-message');
+      var command = 'powershell -NoExit -Command "Set-Location C:\\runpad_wallpaper; git pull"';
       try {
         window.external.doShellExec(command);
         message.textContent = 'Команда отправлена. Проверьте PowerShell.';
