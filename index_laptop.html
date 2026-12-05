@@ -59,16 +59,26 @@
       white-space: nowrap;
     }
 
-    #menubar-icons {
-      margin-left: auto;
-      display: -ms-flexbox;
-      display: flex;
-      -ms-flex-align: center;
-      align-items: center;
+    #computer-name, #wallpaper-version {
+      position: absolute;
+      top: 0;
+      line-height: 30px;
+      max-width: 30%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      color: #111;
     }
-    #menubar-icons svg {
-      margin-left: 14px;
-      opacity: 0.8;
+
+    #computer-name {
+      left: 14px;
+      font-weight: 600;
+    }
+
+    #wallpaper-version {
+      right: 14px;
+      text-align: right;
     }
 
     /* ── Базовый стиль виджетов ── */
@@ -303,25 +313,8 @@
   <!-- Менюбар -->
   <div id="menubar">
     <span id="clock"></span>
-    <div id="menubar-icons">
-      <!-- WiFi -->
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="#222">
-        <path d="M12 6c3.537 0 6.837 1.353 9.293 3.809l1.414-1.414C19.874 5.561 16.071 4 12 4 7.929 4.001 4.126 5.561 1.293 8.395l1.414 1.414C5.163 7.353 8.463 6 12 6z"/>
-        <path d="M17.671 14.307c-3.074-3.074-8.268-3.074-11.342 0l1.414 1.414c2.307-2.307 6.207-2.307 8.514 0L17.671 14.307z"/>
-        <path d="M20.437 11.293c-4.572-4.574-12.301-4.574-16.873 0l1.414 1.414c3.807-3.807 10.238-3.807 14.045 0L20.437 11.293z"/>
-        <circle cx="12" cy="18" r="2"/>
-      </svg>
-      <!-- Поиск -->
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="#222">
-        <path d="M10,18c1.846,0,3.543-0.635,4.897-1.688l4.396,4.396l1.414-1.414l-4.396-4.396C17.365,13.543,18,11.846,18,10c0-4.411-3.589-8-8-8s-8,3.589-8,8S5.589,18,10,18z M10,4c3.309,0,6,2.691,6,6s-2.691,6-6,6s-6-2.691-6-6S6.691,4,10,4z"/>
-      </svg>
-      <!-- Батарея -->
-      <svg width="26" height="14" viewBox="0 0 26 14" fill="none">
-        <rect x="0.5" y="0.5" width="22" height="13" rx="3.5" stroke="#222" stroke-width="1.2"/>
-        <rect x="2" y="2" width="16" height="10" rx="2" fill="#222"/>
-        <rect x="23" y="4" width="2.5" height="6" rx="1.2" fill="#222"/>
-      </svg>
-    </div>
+    <span id="computer-name">Имя компьютера недоступно</span>
+    <span id="wallpaper-version"></span>
   </div>
 
   <!-- Виджет календаря -->
@@ -420,6 +413,44 @@
   </div>
 
   <script>
+    /* ── Сведения о компьютере и версии обоев ── */
+    var wallpaperVersion = '1.0.0';
+    var wallpaperUpdated = '05.12.2026';
+    // Необязательное имя для компьютеров, где ActiveX недоступен.
+    var configuredComputerName = '';
+
+    function getComputerName() {
+      // Читаем имя Windows только через доступный локальный интерфейс.
+      try {
+        if (typeof ActiveXObject !== 'undefined') {
+          var network = new ActiveXObject('WScript.Network');
+          if (network.ComputerName) {
+            return String(network.ComputerName);
+          }
+        }
+      } catch (e) {
+        // Политика безопасности Runpad/IE может запретить ActiveX.
+      }
+
+      // Резервный вариант: имя в URL, например ?computer=LAPTOP-01.
+      try {
+        var match = window.location.search.match(/[?&]computer=([^&]*)/i);
+        if (match && match[1]) {
+          var name = decodeURIComponent(match[1].replace(/\+/g, ' '));
+          if (name) { return name; }
+        }
+      } catch (e) {}
+
+      return configuredComputerName || 'Имя компьютера недоступно';
+    }
+
+    var computerName = getComputerName();
+    var versionLabel = 'Версия ' + wallpaperVersion + ' | ' + wallpaperUpdated;
+    document.getElementById('computer-name').textContent = computerName;
+    document.getElementById('computer-name').title = computerName;
+    document.getElementById('wallpaper-version').textContent = versionLabel;
+    document.getElementById('wallpaper-version').title = versionLabel;
+
     /* ── Календарь ── */
     var calendarNow = new Date();
     var calendarMonth = calendarNow.getMonth();
